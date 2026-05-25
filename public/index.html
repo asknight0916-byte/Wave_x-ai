@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WaveX AI - Advanced AI Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@400;500;600;700&family=Syne:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #050d1a;
+      --surface: rgba(10,22,45,0.85);
+      --surface2: rgba(15,32,62,0.9);
+      --border: rgba(0,120,255,0.18);
+      --border2: rgba(0,180,255,0.28);
+      --text: #e8f4ff;
+      --text2: #7eb8e8;
+      --text3: #3d6a99;
+      --accent: #0088ff;
+      --accent2: #005fcc;
+      --accent-soft: rgba(0,136,255,0.12);
+      --wave1: #0057ff;
+      --wave2: #00b4ff;
+      --wave3: #00e5ff;
+      --danger: #ff3b55;
+      --success: #00d4a0;
+      --radius: 16px;
+      --shadow: 0 4px 24px rgba(0,80,200,0.25);
+      --shadow-lg: 0 12px 60px rgba(0,60,180,0.35);
+      --glass: rgba(5,18,40,0.7);
+      --glass-border: rgba(0,140,255,0.2);
+      --depth1: rgba(0,40,100,0.3);
+      --depth2: rgba(0,60,140,0.15);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ─── 3D OCEAN BACKGROUND ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(0,60,140,0.5) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 80%, rgba(0,100,200,0.3) 0%, transparent 55%),
+        radial-gradient(ellipse 40% 40% at 50% 50%, rgba(0,30,80,0.8) 0%, transparent 70%),
+        linear-gradient(170deg, #02091a 0%, #040e22 40%, #020b1c 70%, #030f25 100%);
+      z-index: 0;
+      pointer-events: none;
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      bottom: 0; left: -10%;
+      width: 120%; height: 45%;
+      background: radial-gradient(ellipse 120% 60% at 50% 100%, rgba(0,80,200,0.12) 0%, transparent 70%);
+      z-index: 0;
+      pointer-events: none;
+      animation: oceanDepth 8s ease-in-out infinite alternate;
+    }
+    @keyframes oceanDepth {
+      0% { transform: translateY(0) scaleX(1); opacity: 0.7; }
+      100% { transform: translateY(-20px) scaleX(1.05); opacity: 1; }
+    }
+    .wave-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .wave-layer { position: absolute; width: 200%; height: 100%; left: -50%; opacity: 0.06; }
+    .wave-layer svg { width: 100%; height: 100%; }
+    .wave-layer:nth-child(1) { animation: waveScroll 18s linear infinite; }
+    .wave-layer:nth-child(2) { animation: waveScroll 24s linear infinite reverse; opacity: 0.04; top: 10%; }
+    .wave-layer:nth-child(3) { animation: waveScroll 32s linear infinite; opacity: 0.03; top: 30%; }
+    @keyframes waveScroll { from { transform: translateX(0); } to { transform: translateX(50%); } }
+    .depth-grid {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: 55%; z-index: 0; pointer-events: none;
+      background-image: linear-gradient(rgba(0,120,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0,120,255,0.05) 1px, transparent 1px);
+      background-size: 60px 60px;
+      transform: perspective(900px) rotateX(55deg);
+      transform-origin: 50% 100%;
+      opacity: 0.5;
+    }
+    nav, .sidebar, .chat-area, .modal, .input-wrap, .chips-bar, .mode-banner { position: relative; z-index: 1; }
+
+    /* ─── NAV ─── */
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      height: 60px;
+      background: rgba(3,12,30,0.75);
+      backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid rgba(0,140,255,0.15);
+      box-shadow: 0 1px 0 rgba(0,140,255,0.08), 0 4px 32px rgba(0,0,0,0.4);
+      position: relative;
+      z-index: 100;
+      flex-shrink: 0;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+    }
+    .logo-icon {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+    .logo-name {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 18px;
+      color: #c8e8ff;
+      letter-spacing: -0.5px;
+    }
+    .logo-name span { color: var(--wave3); text-shadow: 0 0 20px rgba(0,229,255,0.6); }
+    .nav-badge {
+      font-size: 10px;
+      font-weight: 600;
+      background: rgba(0,229,255,0.1);
+      color: var(--wave3);
+      border: 1px solid rgba(0,229,255,0.3);
+      border-radius: 20px;
+      padding: 2px 8px;
+      letter-spacing: 0.5px;
+      text-shadow: 0 0 10px rgba(0,229,255,0.5);
+    }
+    .nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-status {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--success);
+      font-weight: 500;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(0.8)} }
+
+    .nav-btn {
+      background: rgba(0,80,180,0.15);
+      border: 1px solid rgba(0,140,255,0.2);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text2);
+      cursor: pointer;
+      transition: all .2s;
+      font-family: inherit;
+    }
+    .nav-btn:hover { background: rgba(0,100,220,0.25); border-color: rgba(0,180,255,0.4); color: var(--text); box-shadow: 0 0 12px rgba(0,140,255,0.2); }
+
+    /* ─── MAIN LAYOUT ─── */
+    .main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+      height: calc(100vh - 60px);
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: 260px;
+      background: rgba(3,12,30,0.6);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(0,120,255,0.12);
+      box-shadow: inset -1px 0 0 rgba(0,140,255,0.06), 4px 0 30px rgba(0,0,0,0.3);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+      transition: width .3s ease;
+    }
+    .sidebar.collapsed { width: 0; }
+    .sidebar-header {
+      padding: 16px;
+      border-bottom: 1px solid rgba(0,120,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .sidebar-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--text3);
+    }
+    .new-chat-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      margin: 12px;
+      background: linear-gradient(135deg, #0057ff, #0099ff);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .2s;
+      box-shadow: 0 4px 20px rgba(0,100,255,0.35), inset 0 1px 0 rgba(255,255,255,0.15);
+    }
+    .new-chat-btn:hover { background: linear-gradient(135deg, #0066ff, #00b4ff); transform: translateY(-1px); box-shadow: 0 6px 28px rgba(0,100,255,.5); }
+    .new-chat-btn svg { width: 16px; height: 16px; }
+    .sidebar-section { padding: 8px 12px; }
+    .sidebar-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--text3);
+      padding: 4px 4px 8px;
+    }
+    .chat-item {
+      padding: 9px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text3);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all .15s;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chat-item:hover { background: rgba(0,100,200,0.15); color: var(--text2); }
+    .chat-item.active { background: rgba(0,136,255,0.15); color: #60c8ff; font-weight: 500; border: 1px solid rgba(0,136,255,0.2); }
+    .chat-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .sidebar-modes {
+      padding: 12px;
+      border-top: 1px solid rgba(0,120,255,0.12);
+      margin-top: auto;
+    }
+    .mode-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 9px;
+      font-size: 13px;
+      color: var(--text3);
+      cursor: pointer;
+      transition: all .15s;
+      border: none;
+      background: none;
+      width: 100%;
+      font-family: inherit;
+      text-align: left;
+    }
+    .mode-btn:hover { background: rgba(0,100,200,0.15); color: var(--text2); }
+    .mode-btn.active { background: rgba(0,136,255,0.15); color: #60c8ff; font-weight: 600; border: 1px solid rgba(0,136,255,0.2); box-shadow: inset 0 1px 0 rgba(0,180,255,0.1); }
+    .mode-icon { font-size: 16px; width: 20px; text-align: center; }
+
+    /* ─── CHAT AREA ─── */
+    .chat-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ─── QUICK CHIPS ─── */
+    .chips-bar {
+      padding: 10px 16px;
+      display: flex;
+      gap: 7px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      border-bottom: 1px solid rgba(0,120,255,0.1);
+      flex-shrink: 0;
+      background: rgba(3,12,30,0.5);
+      backdrop-filter: blur(10px);
+    }
+    .chips-bar::-webkit-scrollbar { display: none; }
+    .chip {
+      background: rgba(0,60,140,0.3);
+      border: 1px solid rgba(0,120,255,0.2);
+      border-radius: 20px;
+      padding: 5px 13px;
+      font-size: 12px;
+      color: var(--text2);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .2s;
+      font-family: inherit;
+      font-weight: 500;
+    }
+    .chip:hover { border-color: var(--wave3); color: var(--wave3); background: rgba(0,229,255,0.08); box-shadow: 0 0 12px rgba(0,229,255,0.15); }
+
+    /* ─── MESSAGES ─── */
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 0;
+    }
+    .messages::-webkit-scrollbar { width: 4px; }
+    .messages::-webkit-scrollbar-thumb { background: rgba(0,100,200,0.3); border-radius: 4px; }
+    .messages::-webkit-scrollbar-track { background: transparent; }
+
+    /* WELCOME */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 40px 24px;
+      min-height: 300px;
+    }
+    .welcome-wave {
+      margin-bottom: 20px;
+    }
+    .welcome h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+    .welcome h2 span { color: var(--wave3); text-shadow: 0 0 30px rgba(0,229,255,0.5); }
+    .welcome p {
+      font-size: 14px;
+      color: var(--text2);
+      max-width: 420px;
+      line-height: 1.7;
+    }
+    .welcome-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 28px;
+      max-width: 480px;
+      width: 100%;
+    }
+    .welcome-card {
+      background: rgba(5,18,45,0.7);
+      border: 1px solid rgba(0,120,255,0.18);
+      border-radius: 12px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: all .2s;
+      font-family: inherit;
+      backdrop-filter: blur(10px);
+    }
+    .welcome-card:hover { border-color: rgba(0,229,255,0.4); background: rgba(0,40,100,0.4); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,80,200,0.25), 0 0 0 1px rgba(0,180,255,0.1); }
+    .welcome-card-icon { font-size: 20px; margin-bottom: 7px; }
+    .welcome-card-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+    .welcome-card-desc { font-size: 12px; color: var(--text3); line-height: 1.5; }
+
+    /* MESSAGES */
+    .msg-row {
+      padding: 4px 24px;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      max-width: 860px;
+      margin: 0 auto;
+      width: 100%;
+      animation: slideUp .25s ease;
+    }
+    @keyframes slideUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+    .msg-row.user { flex-direction: row-reverse; }
+
+    .av {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .av.bot { background: linear-gradient(135deg, #0044cc, #0088ff); overflow: hidden; box-shadow: 0 4px 16px rgba(0,100,255,0.4); }
+    .av.user { background: rgba(0,40,100,0.6); color: var(--text2); font-family: 'Syne', sans-serif; border: 1px solid rgba(0,120,255,0.2); }
+
+    .bubble {
+      max-width: 72%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 14px;
+      line-height: 1.7;
+      position: relative;
+    }
+    .bot .bubble {
+      background: rgba(5,18,45,0.8);
+      border: 1px solid rgba(0,120,255,0.18);
+      border-top-left-radius: 3px;
+      color: var(--text);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3), inset 0 1px 0 rgba(0,140,255,0.08);
+      backdrop-filter: blur(10px);
+    }
+    .user .bubble {
+      background: linear-gradient(135deg, #0057ff, #0088cc);
+      color: #fff;
+      border-top-right-radius: 3px;
+      box-shadow: 0 4px 20px rgba(0,80,200,0.4);
+    }
+    .bubble strong { font-weight: 600; }
+    .user .bubble strong { color: rgba(255,255,255,0.9); }
+    .bubble ul, .bubble ol { padding-left: 20px; margin: 8px 0; }
+    .bubble li { margin-bottom: 5px; }
+    .bubble code {
+      background: rgba(0,30,80,0.6);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: 'Courier New', monospace;
+      color: var(--wave3);
+      border: 1px solid rgba(0,180,255,0.15);
+    }
+    .bubble pre {
+      background: rgba(0,5,20,0.9);
+      color: #a8d8ff;
+      padding: 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      overflow-x: auto;
+      margin: 10px 0;
+      font-family: 'Courier New', monospace;
+      line-height: 1.6;
+      border: 1px solid rgba(0,100,200,0.2);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    }
+    .bubble pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+
+    /* Image in chat */
+    .uploaded-img-preview {
+      max-width: 260px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-bottom: 8px;
+    }
+    .gen-img {
+      max-width: 320px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+      margin: 8px 0;
+      box-shadow: var(--shadow);
+    }
+
+    /* Typing */
+    .typing-row { padding: 4px 24px; display: flex; gap: 12px; align-items: center; max-width: 860px; margin: 0 auto; width: 100%; }
+    .typing-dots { display: flex; gap: 4px; align-items: center; }
+    .typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--wave3); animation: tdot 1.2s infinite; box-shadow: 0 0 8px rgba(0,229,255,0.5); }
+    .typing-dots span:nth-child(2){animation-delay:.2s} .typing-dots span:nth-child(3){animation-delay:.4s}
+    @keyframes tdot {0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-6px);opacity:1}}
+    .typing-bubble { background: rgba(5,18,45,0.8); border: 1px solid rgba(0,120,255,0.18); border-top-left-radius: 3px; border-radius: 14px; padding: 12px 16px; box-shadow: 0 4px 24px rgba(0,0,0,0.3); backdrop-filter: blur(10px); }
+
+    /* Message actions */
+    .msg-actions {
+      display: none;
+      gap: 5px;
+      margin-top: 6px;
+    }
+    .msg-row:hover .msg-actions { display: flex; }
+    .action-btn {
+      background: rgba(0,40,100,0.5);
+      border: 1px solid rgba(0,100,200,0.2);
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 11px;
+      color: var(--text3);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .15s;
+    }
+    .action-btn:hover { color: var(--wave3); border-color: rgba(0,229,255,0.4); background: rgba(0,229,255,0.08); }
+
+    /* ─── IMAGE GEN PANEL ─── */
+    .mode-banner {
+      padding: 8px 24px;
+      background: rgba(0,80,200,0.12);
+      border-bottom: 1px solid rgba(0,140,255,0.2);
+      font-size: 12px;
+      color: var(--wave2);
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      backdrop-filter: blur(8px);
+    }
+    .mode-banner.show { display: flex; }
+    .mode-banner button {
+      margin-left: auto;
+      background: none;
+      border: none;
+      color: var(--wave2);
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    /* ─── INPUT BAR ─── */
+    .input-wrap {
+      padding: 12px 16px 14px;
+      background: rgba(3,12,30,0.7);
+      border-top: 1px solid rgba(0,120,255,0.12);
+      flex-shrink: 0;
+      backdrop-filter: blur(20px);
+    }
+
+    /* Image attach preview */
+    .attach-preview {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .attach-thumb {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid rgba(0,140,255,0.3);
+      box-shadow: 0 0 12px rgba(0,100,200,0.2);
+    }
+    .attach-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .attach-thumb button {
+      position: absolute;
+      top: 2px; right: 2px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: rgba(0,0,0,.7);
+      border: none; color: #fff; font-size: 11px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .input-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      background: rgba(5,20,50,0.8);
+      border: 1px solid rgba(0,120,255,0.2);
+      border-radius: 14px;
+      padding: 8px 8px 8px 14px;
+      transition: border-color .2s, box-shadow .2s;
+      backdrop-filter: blur(10px);
+    }
+    .input-box:focus-within { border-color: rgba(0,180,255,0.5); box-shadow: 0 0 0 3px rgba(0,136,255,.1), 0 0 24px rgba(0,100,200,0.15); }
+    textarea#inp {
+      flex: 1;
+      background: none;
+      border: none;
+      resize: none;
+      outline: none;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 14px;
+      color: var(--text);
+      min-height: 22px;
+      max-height: 120px;
+      line-height: 1.55;
+      padding: 2px 0;
+    }
+    textarea#inp::placeholder { color: var(--text3); }
+    .input-actions {
+      display: flex;
+      gap: 4px;
+      align-items: flex-end;
+    }
+    .input-icon-btn {
+      width: 36px; height: 36px;
+      border-radius: 9px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text3);
+      transition: all .15s;
+    }
+    .input-icon-btn:hover { background: rgba(0,80,180,0.2); color: var(--wave2); }
+    .input-icon-btn svg { width: 18px; height: 18px; }
+    .send-btn {
+      width: 36px; height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0057ff, #0099ff);
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: #fff;
+      transition: all .2s;
+      flex-shrink: 0;
+      box-shadow: 0 4px 16px rgba(0,100,255,0.4);
+    }
+    .send-btn:hover { background: linear-gradient(135deg, #0066ff, #00b4ff); transform: scale(1.05); box-shadow: 0 6px 24px rgba(0,120,255,0.5); }
+    .send-btn:disabled { background: rgba(0,40,100,0.4); cursor: not-allowed; transform: none; box-shadow: none; }
+    .send-btn svg { width: 17px; height: 17px; }
+    .input-hint {
+      font-size: 11px;
+      color: var(--text3);
+      margin-top: 7px;
+      text-align: center;
+    }
+
+    /* ─── SETTINGS MODAL ─── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,5,20,.7);
+      backdrop-filter: blur(8px);
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: rgba(4,14,36,0.95);
+      border: 1px solid rgba(0,140,255,0.2);
+      border-radius: 20px;
+      padding: 28px;
+      width: 480px;
+      max-width: 94vw;
+      box-shadow: 0 20px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(0,100,200,0.1), inset 0 1px 0 rgba(0,180,255,0.1);
+      animation: popIn .25s cubic-bezier(0.34,1.56,0.64,1);
+      backdrop-filter: blur(20px);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    @keyframes popIn { from{opacity:0;transform:scale(.95)} to{opacity:1;transform:scale(1)} }
+    .modal-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      color: var(--text);
+    }
+    .setting-group { margin-bottom: 18px; }
+    .setting-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text3);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 7px;
+    }
+    .setting-input {
+      width: 100%;
+      background: rgba(0,20,60,0.6);
+      border: 1px solid rgba(0,120,255,0.2);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      font-family: inherit;
+      transition: border-color .2s;
+    }
+    .setting-input:focus { border-color: rgba(0,180,255,0.5); box-shadow: 0 0 0 3px rgba(0,120,255,0.1); }
+    .setting-row { display: flex; gap: 8px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+    .btn-primary {
+      background: linear-gradient(135deg, #0057ff, #0099ff);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .2s;
+      box-shadow: 0 4px 16px rgba(0,100,255,0.35);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, #0066ff, #00b4ff); }
+    .btn-secondary {
+      background: rgba(0,40,100,0.3);
+      color: var(--text2);
+      border: 1px solid rgba(0,120,255,0.2);
+      border-radius: 10px;
+      padding: 9px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all .2s;
+    }
+    .btn-secondary:hover { background: rgba(0,60,140,0.4); }
+
+    /* ─── TOAST ─── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(5,18,45,0.95);
+      color: var(--wave2);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 10px 20px;
+      border-radius: 30px;
+      opacity: 0;
+      transition: all .3s;
+      z-index: 9999;
+      pointer-events: none;
+      white-space: nowrap;
+      border: 1px solid rgba(0,180,255,0.25);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ─── IMAGE GEN LOADING ─── */
+    .img-gen-skeleton {
+      width: 280px;
+      height: 280px;
+      border-radius: 12px;
+      background: linear-gradient(90deg, rgba(0,30,80,0.8) 25%, rgba(0,60,140,0.5) 50%, rgba(0,30,80,0.8) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      margin: 8px 0;
+    }
+    @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+    /* ─── SIDEBAR TOGGLE ─── */
+    .sidebar-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      border-radius: 7px;
+      transition: all .15s;
+    }
+    .sidebar-toggle:hover { background: rgba(0,80,180,0.2); color: var(--wave2); }
+    .sidebar-toggle svg { width: 20px; height: 20px; }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 700px) {
+      .sidebar { display: none; }
+      .bubble { max-width: 88%; }
+      .welcome-cards { grid-template-columns: 1fr; }
+      .welcome h2 { font-size: 22px; }
+    }
+
+    /* copy feedback */
+    .copied { color: var(--success) !important; border-color: var(--success) !important; }
+
+    /* Status badge */
+    .api-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 20px;
+      display: inline-block;
+      margin-top: 5px;
+    }
+    .api-status.ok { background: rgba(0,212,160,0.15); color: var(--success); border: 1px solid rgba(0,212,160,0.3); }
+    .api-status.error { background: rgba(255,59,85,0.15); color: var(--danger); border: 1px solid rgba(255,59,85,0.3); }
+  </style>
+</head>
+<body>
+
+<!-- ANIMATED BACKGROUND LAYERS -->
+<div class="wave-bg" aria-hidden="true">
+  <div class="wave-layer">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,160 C180,100 360,200 540,160 C720,120 900,200 1080,160 C1260,120 1380,180 1440,160 L1440,320 L0,320 Z" fill="#0057ff"/></svg>
+  </div>
+  <div class="wave-layer">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,200 C200,140 400,240 600,200 C800,160 1000,240 1200,200 C1320,176 1400,200 1440,200 L1440,320 L0,320 Z" fill="#00b4ff"/></svg>
+  </div>
+  <div class="wave-layer">
+    <svg viewBox="0 0 1440 320" preserveAspectRatio="none"><path d="M0,240 C240,180 480,280 720,240 C960,200 1200,280 1440,240 L1440,320 L0,320 Z" fill="#00e5ff"/></svg>
+  </div>
+</div>
+<div class="depth-grid" aria-hidden="true"></div>
+
+<!-- NAV -->
+<nav>
+  <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
+  <a class="logo" href="#">
+    <svg class="logo-icon" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="logoGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0033cc"/>
+          <stop offset="100%" stop-color="#0077ff"/>
+        </linearGradient>
+        <linearGradient id="wave1Grad" x1="2" y1="16" x2="34" y2="16" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#00e5ff"/>
+          <stop offset="50%" stop-color="#0088ff"/>
+          <stop offset="100%" stop-color="#00cfff"/>
+        </linearGradient>
+        <linearGradient id="wave2Grad" x1="2" y1="22" x2="34" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0057ff" stop-opacity="0.8"/>
+          <stop offset="100%" stop-color="#00b4ff" stop-opacity="0.8"/>
+        </linearGradient>
+        <linearGradient id="wave3Grad" x1="2" y1="28" x2="34" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#003fcc" stop-opacity="0.5"/>
+          <stop offset="100%" stop-color="#0077cc" stop-opacity="0.5"/>
+        </linearGradient>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="1" result="blur"/>
+          <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+      <rect width="36" height="36" rx="10" fill="url(#logoGrad)"/>
+      <path d="M3 20 Q9 12 15 17 Q21 22 27 14 Q31 9 34 11 L34 30 Q34 33 31 33 L5 33 Q3 33 3 30 Z" fill="rgba(0,180,255,0.12)"/>
+      <path d="M3 28 Q7 24 11 26.5 Q15 29 19 24 Q23 19 27 22 Q31 25 33 23" stroke="url(#wave3Grad)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+      <path d="M3 22 Q7 16 11 19.5 Q15 23 19 17 Q23 11 27 15 Q31 19 33 17" stroke="url(#wave2Grad)" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <path d="M3 26 Q7 20 11 23 Q15 26 19 20 Q23 14 27 18 Q31 22 33 19" stroke="url(#wave1Grad)" stroke-width="2.8" stroke-linecap="round" fill="none" filter="url(#glow)"/>
+      <circle cx="11" cy="23" r="1.2" fill="rgba(255,255,255,0.5)"/>
+      <circle cx="27" cy="18" r="0.9" fill="rgba(255,255,255,0.35)"/>
+    </svg>
+    <span class="logo-name">Wave<span>X</span> AI</span>
+  </a>
+  <span class="nav-badge">v2.0</span>
+  <div class="nav-right">
+    <div class="nav-status"><div class="status-dot"></div> Ready</div>
+    <button class="nav-btn" onclick="openSettings()">⚙ Settings</button>
+    <button class="nav-btn" onclick="clearChat()">🗑 Clear</button>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Chats</span>
+    </div>
+    <button class="new-chat-btn" onclick="newChat()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New Chat
+    </button>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Recent</div>
+      <div id="chatHistory"></div>
+    </div>
+    <div class="sidebar-modes">
+      <div class="sidebar-section-label" style="padding:0 4px 8px">Mode</div>
+      <button class="mode-btn active" id="modeChat" onclick="setMode('chat')"><span class="mode-icon">💬</span> Chat</button>
+      <button class="mode-btn" id="modeImage" onclick="setMode('image')"><span class="mode-icon">🎨</span> Image Gen</button>
+      <button class="mode-btn" id="modeVision" onclick="setMode('vision')"><span class="mode-icon">👁</span> Vision</button>
+      <button class="mode-btn" id="modeAuto" onclick="setMode('auto')"><span class="mode-icon">🚗</span> Auto</button>
+    </div>
+  </div>
+
+  <!-- CHAT AREA -->
+  <div class="chat-area">
+    <!-- Chips -->
+    <div class="chips-bar" id="chipsBar">
+      <button class="chip" onclick="sendChip('Best cars under ₹10 lakh in India 2025')">💰 Cars under ₹10L</button>
+      <button class="chip" onclick="sendChip('Explain quantum computing simply')">⚛️ Quantum Computing</button>
+      <button class="chip" onclick="sendChip('Write a Python function to sort a list')">💻 Write Code</button>
+      <button class="chip" onclick="sendChip('Best electric cars in India 2025')">⚡ Electric Cars</button>
+      <button class="chip" onclick="sendChip('Give me a healthy meal plan for a week')">🥗 Meal Plan</button>
+      <button class="chip" onclick="sendChip('Latest AI news and breakthroughs 2025')">🤖 AI News</button>
+      <button class="chip" onclick="sendChip('Compare Honda City vs Hyundai Verna 2025')">🔍 Compare Cars</button>
+    </div>
+
+    <!-- Mode Banner -->
+    <div class="mode-banner" id="modeBanner">
+      <span id="modeBannerText">🎨 Image Generation Mode</span>
+      <button onclick="setMode('chat')">✕</button>
+    </div>
+
+    <!-- Messages -->
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="welcome-wave">
+          <svg width="120" height="72" viewBox="0 0 120 72" fill="none">
+            <defs>
+              <linearGradient id="wg" x1="4" y1="36" x2="116" y2="36"><stop offset="0%" stop-color="#00e5ff"/><stop offset="50%" stop-color="#0088ff"/><stop offset="100%" stop-color="#00cfff"/></linearGradient>
+              <linearGradient id="wg2" x1="4" y1="48" x2="116" y2="48"><stop offset="0%" stop-color="#0057ff" stop-opacity="0.7"/><stop offset="100%" stop-color="#00b4ff" stop-opacity="0.7"/></linearGradient>
+              <linearGradient id="wg3" x1="4" y1="58" x2="116" y2="58"><stop offset="0%" stop-color="#003fcc" stop-opacity="0.4"/><stop offset="100%" stop-color="#006fcc" stop-opacity="0.4"/></linearGradient>
+              <filter id="wGlow"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            </defs>
+            <path d="M4 56 Q18 44 32 50 Q46 56 60 44 Q74 32 88 38 Q102 44 116 40" stroke="url(#wg3)" stroke-width="2" stroke-linecap="round" fill="none"/>
+            <path d="M4 48 Q18 36 32 42 Q46 48 60 36 Q74 24 88 30 Q102 36 116 32" stroke="url(#wg2)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            <path d="M4 52 Q18 40 32 46 Q46 52 60 40 Q74 28 88 34 Q102 40 116 36" stroke="url(#wg)" stroke-width="3.5" stroke-linecap="round" fill="none" filter="url(#wGlow)"/>
+            <circle cx="32" cy="46" r="2" fill="rgba(0,229,255,0.6)"/>
+            <circle cx="88" cy="34" r="1.5" fill="rgba(0,229,255,0.4)"/>
+          </svg>
+        </div>
+        <h2>Hello! I'm <span>WaveX AI</span></h2>
+        <p>Your intelligent assistant for text, images, code, and more. Powered by Claude AI v2.0.</p>
+        <div class="welcome-cards">
+          <button class="welcome-card" onclick="sendChip('Write a professional email for job application')">
+            <div class="welcome-card-icon">✍️</div>
+            <div class="welcome-card-title">Write & Edit</div>
+            <div class="welcome-card-desc">Emails, essays, stories</div>
+          </button>
+          <button class="welcome-card" onclick="sendChip('Explain how neural networks work with examples')">
+            <div class="welcome-card-icon">🧠</div>
+            <div class="welcome-card-title">Learn & Explore</div>
+            <div class="welcome-card-desc">Complex topics explained</div>
+          </button>
+          <button class="welcome-card" onclick="setMode('image'); document.getElementById('inp').focus()">
+            <div class="welcome-card-icon">🎨</div>
+            <div class="welcome-card-title">Generate Images</div>
+            <div class="welcome-card-desc">AI art creation</div>
+          </button>
+          <button class="welcome-card" onclick="sendChip('Best cars under ₹15 lakh in India')">
+            <div class="welcome-card-icon">🚗</div>
+            <div class="welcome-card-title">Auto Advisor</div>
+            <div class="welcome-card-desc">Car recommendations</div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="input-wrap">
+      <div class="attach-preview" id="attachPreview"></div>
+      <div class="input-box">
+        <textarea id="inp" placeholder="Message WaveX AI..." rows="1"
+          onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <div class="input-actions">
+          <button class="input-icon-btn" onclick="document.getElementById('fileInput').click()" title="Attach image">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          </button>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="input-hint">Press Enter to send · Shift+Enter for new line</div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settingsModal" onclick="closeSettingsOutside(event)">
+  <div class="modal">
+    <div class="modal-title">⚙️ Settings & API Keys</div>
+    
+    <div class="setting-group">
+      <div class="setting-label">Anthropic API Key</div>
+      <input type="password" class="setting-input" id="apiKeyInput" placeholder="sk-ant-api03-..."/>
+    </div>
+    
+    <div class="setting-group">
+      <div class="setting-label">Stability AI Key (Image Gen)</div>
+      <input type="password" class="setting-input" id="stabilityKeyInput" placeholder="sk-..."/>
+      <div style="font-size:11px;color:var(--text3);margin-top:5px;">Get free key at <a href="https://platform.stability.ai" target="_blank" style="color:var(--accent)">platform.stability.ai</a></div>
+    </div>
+    
+    <div class="setting-group">
+      <div class="setting-label">System Prompt</div>
+      <textarea class="setting-input" id="systemPromptInput" rows="3" style="resize:vertical"></textarea>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="closeSettings()">Cancel</button>
+      <button class="btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" style="display:none" onchange="handleFileSelect(event)" multiple/>
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
